@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Bài kiểm tra — 50 câu TÍNH TOÁN (Chỉ tính toán)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#071227; --card:#0e1624; --panel:#0b1320;
+  --muted:#9fb3c8; --accent1:#7c3aed; --accent2:#06b6d4;
+  --ok:#16a34a; --bad:#ef4444;
+}
+*{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;}
+html,body{height:100%;margin:0;background:
+  radial-gradient(700px 300px at 8% 8%, rgba(124,58,237,0.04), transparent 6%),
+  var(--bg); color:#e8f5ff}
+.container{max-width:1200px;margin:18px auto;padding:12px;display:grid;grid-template-columns:1fr 360px;gap:16px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.title{font-weight:800;font-size:18px}
+.lead{color:var(--muted);font-size:13px}
+.quiz{max-height:78vh;overflow:auto;padding-right:6px}
+.q{background:var(--panel);padding:12px;border-radius:10px;margin-bottom:12px;border:1px solid rgba(255,255,255,0.02)}
+.q h4{margin:0 0 8px 0;font-size:15px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{background:rgba(255,255,255,0.01);padding:10px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.02)}
+.opt.correct{background:linear-gradient(90deg, rgba(22,163,74,0.08), transparent);border-color:rgba(22,163,74,0.12)}
+.opt.wrong{background:linear-gradient(90deg, rgba(239,68,68,0.06), transparent);border-color:rgba(239,68,68,0.10)}
+.expl{display:none;margin-top:8px;background:rgba(255,255,255,0.015);padding:10px;border-radius:8px;color:var(--muted);white-space:pre-wrap;font-size:13px}
+
+/* sidebar */
+.side{position:sticky;top:18px;height:calc(100vh - 36px);display:flex;flex-direction:column;gap:12px}
+.nav{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-height:58vh;overflow:auto;padding:6px}
+.nav button{background:rgba(255,255,255,0.02);border:0;color:var(--muted);padding:8px;border-radius:6px;cursor:pointer;font-weight:700}
+.nav button.answered{background:linear-gradient(90deg, rgba(124,58,237,0.06), rgba(6,182,212,0.02));color:#e6fbff}
+.nav button.correct{background:linear-gradient(90deg, rgba(16,185,129,0.12), transparent);color:var(--ok)}
+.nav button.wrong{background:linear-gradient(90deg, rgba(239,68,68,0.08), transparent);color:var(--bad)}
+.actions{display:flex;gap:8px}
+.btn{flex:1;padding:10px;border-radius:10px;border:0;cursor:pointer;font-weight:800;color:white;background:linear-gradient(90deg,var(--accent1),var(--accent2))}
+.btn.secondary{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+.score{padding:10px;border-radius:8px;background:rgba(255,255,255,0.015);text-align:center;font-weight:700;color:var(--muted)}
+.result{display:none;margin-top:10px;padding:12px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);border:1px solid rgba(255,255,255,0.03)}
+
+@media(max-width:980px){.container{grid-template-columns:1fr;padding:10px}.nav{grid-template-columns:repeat(8,1fr)}}
+</style>
+</head>
+<body>
+<div class="container">
+  <main class="card">
+    <div class="header">
+      <div>
+        <div class="title">Bài kiểm tra RIÊNG — 50 câu TÍNH TOÁN</div>
+        <div class="lead">Chỉ câu tính toán; đề KHÔNG có gợi ý công thức. Lời giải (có công thức và bước) hiện sau khi nộp.</div>
+      </div>
+      <div style="text-align:right;color:var(--muted);font-size:13px">Nếu bạn muốn dùng công thức từ file PDF gốc, hãy upload lại file.</div>
+    </div>
+
+    <section class="quiz" id="quizArea" aria-live="polite"></section>
+
+    <div class="result" id="resultPanel">
+      <div id="resultText" style="font-weight:800"></div>
+      <div id="resultNote" style="margin-top:6px;color:var(--muted)"></div>
+    </div>
+  </main>
+
+  <aside class="side card">
+    <div style="font-weight:800;margin-bottom:6px">Điều hướng</div>
+    <div class="nav" id="navGrid" role="navigation" aria-label="Điều hướng câu"></div>
+
+    <div style="margin-top:8px">
+      <div class="actions">
+        <button class="btn" id="submitBtn">NỘP BÀI</button>
+        <button class="btn secondary" id="resetBtn" style="display:none">LÀM LẠI</button>
+      </div>
+      <div class="score" id="scoreBox" style="margin-top:10px">Chưa nộp — Điểm sẽ hiển thị sau khi nộp</div>
+    </div>
+
+    <div style="margin-top:8px;color:var(--muted);font-size:13px">Lời giải chi tiết xuất hiện sau khi nộp. Bạn có thể in hoặc lưu file HTML.</div>
+  </aside>
+</div>
+
+<script>
+/* ---------- Helpers & constants ---------- */
+const kB = 1.380649e-23;
+const Rgas = 8.314462618;
+function mmHg_to_Pa(x){ return x * 133.322; }
+function Pa_to_mmHg(x){ return x / 133.322; }
+function toFixed(x, dp=4){ return Number.parseFloat(x).toFixed(dp); }
+function rnd(x, dp=4){ return Math.round(x * Math.pow(10,dp)) / Math.pow(10,dp); }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a; }
+
+/* ---------- 50 calculation-only questions ----------
+   Each question text must NOT include formulas. Solutions (shown after submit) include formulas + step-by-step.
+   We'll programmatically build 50 unique questions using a set of templates that differ from prior sets.
+*/
+
+/* Generator templates */
+const templates = [];
+
+/* Template A: Poiseuille - compute Q in mL/min, but present R in mm, l in cm, η in mPa·s, Δp in mmHg */
+templates.push(()=>{
+  const R_mm = +(Math.random()*3 + 0.7).toFixed(2);          // 0.7 - 3.7 mm
+  const l_cm = +(Math.random()*30 + 2).toFixed(1);           // 2 - 32 cm
+  const eta_mPa = +(Math.random()*4 + 2).toFixed(2);         // 2 - 6 mPa.s
+  const dp_mmHg = Math.round(Math.random()*60 + 5);          // 5 - 65 mmHg
+  // compute correct
+  const R = R_mm/1000;
+  const l = l_cm/100;
+  const eta = eta_mPa/1000;
+  const dp_Pa = mmHg_to_Pa(dp_mmHg);
+  const Q_m3s = Math.PI * dp_Pa * Math.pow(R,4) / (8 * eta * l);
+  const Q_mLmin = Q_m3s * 1e6 * 60;
+  const choices = shuffle([+Q_mLmin.toFixed(2), +(Q_mLmin*0.1).toFixed(2), +(Q_mLmin*5).toFixed(2), +(Q_mLmin*0.6).toFixed(2)]);
+  const q = `Ống/đoạn mạch có bán kính ${R_mm} mm, chiều dài ${l_cm} cm, độ nhớt xấp xỉ ${eta_mPa} mPa·s, chênh áp ${dp_mmHg} mmHg. Hỏi lưu lượng (mL/phút) xấp xỉ bao nhiêu?`;
+  const sol = `Đổi: R=${R} m; l=${l} m; η=${eta} Pa·s; Δp=${dp_mmHg} mmHg = ${toFixed(dp_Pa,2)} Pa.
+Áp dụng Poiseuille: Q = π·Δp·R⁴ / (8·η·l).
+Q = ${Q_m3s.toExponential(6)} m³/s = ${Q_mLmin.toFixed(4)} mL/min.`;
+  return {q, choices, correctIndex: choices.indexOf(+Q_mLmin.toFixed(2)), solution: sol};
+});
+
+/* Template B: Given Q (mL/min), R (mm), l (cm), η (mPa·s) -> compute Δp (mmHg) */
+templates.push(()=>{
+  const Q_mLmin = +(Math.random()*400 + 20).toFixed(2); // 20 - 420 mL/min
+  const R_mm = +(Math.random()*2 + 0.8).toFixed(2);
+  const l_cm = +(Math.random()*25 + 1).toFixed(1);
+  const eta_mPa = +(Math.random()*4 + 1.5).toFixed(3);
+  const Q_m3s = Q_mLmin / 1e6 / 60;
+  const R = R_mm/1000; const l = l_cm/100; const eta = eta_mPa/1000;
+  const dp_Pa = 8 * eta * l * Q_m3s / (Math.PI * Math.pow(R,4));
+  const dp_mmHg = Pa_to_mmHg(dp_Pa);
+  const choices = shuffle([+dp_mmHg.toFixed(1), +(dp_mmHg*0.5).toFixed(1), +(dp_mmHg*1.8).toFixed(1), +(dp_mmHg+10).toFixed(1)]);
+  const q = `Cho lưu lượng ${Q_mLmin} mL/phút qua đoạn có R=${R_mm} mm, l=${l_cm} cm, độ nhớt ${eta_mPa} mPa·s. Hỏi chênh áp giữa hai đầu (mmHg) xấp xỉ?`;
+  const sol = `Đổi Q=${Q_m3s} m³/s; R=${R} m; l=${l} m; η=${eta} Pa·s.
+Δp = 8·η·l·Q / (π·R⁴) = ${toFixed(dp_Pa,2)} Pa = ${toFixed(dp_mmHg,2)} mmHg.`;
+  return {q, choices, correctIndex: choices.indexOf(+dp_mmHg.toFixed(1)), solution: sol};
+});
+
+/* Template C: Diffusion time from distance and D (t = x^2 / (2D)) */
+templates.push(()=>{
+  const D = +((Math.random()*5 + 0.5)*1e-10).toExponential(2); // around 0.5e-10 - 5.5e-10
+  const x_mm = +(Math.random()*0.8 + 0.1).toFixed(3); // 0.1 - 0.9 mm
+  const x_m = x_mm/1000;
+  const t = (x_m*x_m) / (2 * Number(D));
+  const choices = shuffle([+t.toFixed(0), +(t*2).toFixed(0), +(t*0.4).toFixed(0), +(t+50).toFixed(0)]);
+  const q = `Cho hệ số khuếch tán D ≈ ${D} m²/s; khoảng cách cần khuếch tán ${x_mm} mm. Hỏi thời gian ước lượng để khuếch tán (s) là bao nhiêu?`;
+  const sol = `t ≈ x²/(2D). Với x=${x_m} m, D=${D} m²/s → t = ${toFixed(t,2)} s.`;
+  return {q, choices, correctIndex: choices.indexOf(+t.toFixed(0)), solution: sol};
+});
+
+/* Template D: Einstein D = kT/(6πrη) (compute D), but question only gives T, r (nm), η (mPa·s) */
+templates.push(()=>{
+  const r_nm = Math.round(Math.random()*90 + 5); // 5-95 nm
+  const T = Math.round(Math.random()*25 + 273); // 273-298 K
+  const eta_mPa = +(Math.random()*1.5 + 0.5).toFixed(3);
+  const r = r_nm * 1e-9;
+  const eta = eta_mPa/1000;
+  const D = kB * T / (6 * Math.PI * r * eta);
+  const choices = shuffle([D.toExponential(3), (D*0.25).toExponential(3), (D*4).toExponential(3), (D*0.8).toExponential(3)]);
+  const q = `Hạt bán kính ${r_nm} nm trong môi trường ở T=${T} K, độ nhớt ${eta_mPa} mPa·s. Hỏi hệ số khuếch tán D (m²/s) xấp xỉ?`;
+  const sol = `D = k_B·T / (6π r η).
+k_B=${kB} J/K. Thay số: D ≈ ${D.toExponential(6)} m²/s.`;
+  return {q, choices, correctIndex: 0, solution: sol};
+});
+
+/* Template E: Reynolds: compute Re given R(mm), vmax (m/s), rho=1060, eta (mPa·s) */
+templates.push(()=>{
+  const R_mm = +(Math.random()*2 + 0.3).toFixed(2);
+  const v = +(Math.random()*0.6 + 0.01).toFixed(3);
+  const rho = 1060;
+  const eta_mPa = +(Math.random()*3 + 1).toFixed(3);
+  const R = R_mm/1000; const eta = eta_mPa/1000;
+  const Re = 2 * rho * R * v / eta;
+  const choices = shuffle([Math.round(Re), Math.round(Re*0.2), Math.round(Re*2.5), Math.round(Re*0.6)]);
+  const q = `Cho bán kính ${R_mm} mm, vận tốc trung bình ≈ ${v} m/s, mật độ ${rho} kg/m³, độ nhớt ≈ ${eta_mPa} mPa·s. Hỏi tiêu chí Reynolds xấp xỉ?`;
+  const sol = `Re = 2ρRv/η = ${toFixed(Re,2)} (không đơn vị).`;
+  return {q, choices, correctIndex: choices.indexOf(Math.round(Re)), solution: sol};
+});
+
+/* Template F: Starling filtration: pe = ph - (pk + pb) given values in mmHg */
+templates.push(()=>{
+  const ph = Math.round(Math.random()*30 + 60);
+  const pk = Math.round(Math.random()*12 + 18);
+  const pb = Math.round(Math.random()*6 + 6);
+  const pe = ph - (pk + pb);
+  const choices = shuffle([pe, pe+4, pe-3, Math.abs(pe)*2]);
+  const q = `Cho ph=${ph} mmHg, pk=${pk} mmHg, pb=${pb} mmHg. Hỏi áp suất lọc pe = ph - (pk + pb) (mmHg).`;
+  const sol = `pe = ${ph} - (${pk} + ${pb}) = ${pe} mmHg.`;
+  return {q, choices, correctIndex: choices.indexOf(pe), solution: sol};
+});
+
+/* Template G: Poiseuille series: two segments with R1 and R2 in series same Q -> compute total Δp (use sum of individual Δp) */
+templates.push(()=>{
+  const R1_mm = +(Math.random()*2 + 0.6).toFixed(2);
+  const R2_mm = +(Math.random()*2 + 0.6).toFixed(2);
+  const l1_cm = +(Math.random()*20 + 1).toFixed(1);
+  const l2_cm = +(Math.random()*20 + 1).toFixed(1);
+  const Q_mLmin = +(Math.random()*200 + 10).toFixed(2);
+  const eta_mPa = +(Math.random()*3 + 1).toFixed(3);
+  const Q = Q_mLmin/1e6/60; const eta = eta_mPa/1000;
+  const R1 = R1_mm/1000; const R2 = R2_mm/1000; const l1 = l1_cm/100; const l2 = l2_cm/100;
+  const dp1 = 8 * eta * l1 * Q / (Math.PI * Math.pow(R1,4));
+  const dp2 = 8 * eta * l2 * Q / (Math.PI * Math.pow(R2,4));
+  const dp_total_mmHg = Pa_to_mmHg(dp1 + dp2);
+  const choices = shuffle([+dp_total_mmHg.toFixed(1), +(dp_total_mmHg*0.5).toFixed(1), +(dp_total_mmHg*2).toFixed(1), +(dp_total_mmHg+8).toFixed(1)]);
+  const q = `Hai đoạn mạch nối tiếp: R₁=${R1_mm} mm (l₁=${l1_cm} cm), R₂=${R2_mm} mm (l₂=${l2_cm} cm). Lưu lượng Q=${Q_mLmin} mL/phút, độ nhớt ${eta_mPa} mPa·s. Hỏi tổng chênh áp Δp (mmHg) qua hai đoạn?`;
+  const sol = `Δp_i = 8η l_i Q / (π R_i⁴). Tính Δp₁=${toFixed(dp1,2)} Pa, Δp₂=${toFixed(dp2,2)} Pa. Tổng = ${(dp1+dp2).toFixed(2)} Pa = ${toFixed(Pa_to_mmHg(dp1+dp2),2)} mmHg.`;
+  return {q, choices, correctIndex: 0, solution: sol};
+});
+
+/* Template H: Hematocrit effect on viscosity (η = η_plasma * (1 + 2.5·H)) with H given in % */
+templates.push(()=>{
+  const eta_plasma_mPa = +(Math.random()*0.6 + 0.6).toFixed(3);
+  const Hct_percent = Math.round(Math.random()*30 + 25); // 25-55%
+  const H = Hct_percent / 100;
+  const eta_blood = eta_plasma_mPa * (1 + 2.5 * H);
+  const choices = shuffle([+eta_blood.toFixed(3), +(eta_blood*0.5).toFixed(3), +(eta_blood*1.5).toFixed(3), +(eta_blood+1).toFixed(3)]);
+  const q = `Độ nhớt huyết tương ≈ ${eta_plasma_mPa} mPa·s, hematocrit ≈ ${Hct_percent}%. Ước tính độ nhớt máu (mPa·s) theo mô hình đơn giản?`;
+  const sol = `η_blood ≈ η_plasma (1 + 2.5·H) = ${eta_plasma_mPa}·(1 + 2.5·${H}) = ${toFixed(eta_blood,4)} mPa·s.`;
+  return {q, choices, correctIndex: choices.indexOf(+eta_blood.toFixed(3)), solution: sol};
+});
+
+/* Template I: Power delivered by heart (W) given CO (L/min) and MAP (mmHg) -> power = Δp*Q */
+templates.push(()=>{
+  const MAP_mmHg = Math.round(Math.random()*30 + 70);
+  const CO_Lmin = +(Math.random()*4 + 2).toFixed(2);
+  const MAP_Pa = mmHg_to_Pa(MAP_mmHg);
+  const Q_m3s = CO_Lmin / 1000 / 60;
+  const power = MAP_Pa * Q_m3s;
+  const choices = shuffle([+power.toFixed(2), +(power*0.5).toFixed(2), +(power*1.8).toFixed(2), +(power+5).toFixed(2)]);
+  const q = `Giả sử MAP ≈ ${MAP_mmHg} mmHg và cardiac output = ${CO_Lmin} L/phút. Hỏi công suất cơ tim (W) xấp xỉ?`;
+  const sol = `Δp=${MAP_Pa} Pa; Q=${Q_m3s} m³/s. Power = Δp·Q = ${toFixed(power,3)} W.`;
+  return {q, choices, correctIndex: 0, solution: sol};
+});
+
+/* Template J: Dialysis clearance exponential (Cf = C0 exp(-K t / V)) */
+templates.push(()=>{
+  const C0 = +(Math.random()*12 + 2).toFixed(2);
+  const K_mLmin = +(Math.random()*200 + 50).toFixed(1);
+  const V_L = +(Math.random()*30 + 10).toFixed(1);
+  const t_min = Math.round(Math.random()*240 + 30);
+  const k = K_mLmin / (V_L * 1000);
+  const Cf = C0 * Math.exp(-k * t_min);
+  const choices = shuffle([+Cf.toFixed(3), +(Cf*1.8).toFixed(3), +(Cf*0.3).toFixed(3), +(Cf+1).toFixed(3)]);
+  const q = `Nồng độ ban đầu ${C0} mmol/L, clearance máy ${K_mLmin} mL/phút, thể tích phân bố ${V_L} L, thời gian ${t_min} phút. Hỏi nồng độ cuối (mmol/L) xấp xỉ?`;
+  const sol = `C(t)=C0·exp(-K·t/(V·1000)). K·t/(V·1000) = ${toFixed(k*t_min,6)} → Cf = ${toFixed(Cf,4)} mmol/L.`;
+  return {q, choices, correctIndex: 0, solution: sol};
+});
+
+/* ---------- Build 50 questions by cycling templates but ensuring uniqueness ---------- */
+const pool = [];
+const templateList = [templates[0],templates[1],templates[2],templates[3],templates[4],templates[5],templates[6],templates[7],templates[8],templates[9]];
+for(let i=0;i<50;i++){
+  const fn = templateList[i % templateList.length];
+  pool.push(fn());
+}
+
+/* ---------- Render quiz UI ---------- */
+const quizArea = document.getElementById('quizArea');
+const navGrid = document.getElementById('navGrid');
+
+pool.forEach((item, idx) => {
+  const qDiv = document.createElement('div'); qDiv.className = 'q'; qDiv.id = `q-${idx}`;
+  const h = document.createElement('h4'); h.innerText = `Câu ${idx+1}. ${item.q}`;
+  qDiv.appendChild(h);
+
+  const opts = document.createElement('div'); opts.className = 'opts';
+  // ensure 4 choices exist
+  const choices = item.choices.slice(0,4);
+  // shuffle choices visually
+  const order = shuffle([0,1,2,3]);
+  const shuffled = order.map(i=>choices[i]);
+  // determine shown index of correct
+  // item.correctIndex may be the index in choices before shuffle
+  const correctOrig = (typeof item.correctIndex !== 'undefined') ? item.correctIndex : 0;
+  // if we built choices via choices.indexOf earlier, we can find by value match:
+  let correctShown = 0;
+  if(typeof item.correctIndex !== 'undefined'){
+    // find value of original correct (if present)
+    const correctVal = choices[correctOrig];
+    correctShown = shuffled.findIndex(v => String(v) === String(correctVal));
+    if(correctShown < 0) correctShown = 0;
+  } else {
+    // fallback: assume first is correct
+    correctShown = 0;
+  }
+
+  shuffled.forEach((ch, j) => {
+    const label = document.createElement('label'); label.className = 'opt';
+    label.innerHTML = `<input type="radio" name="q${idx}" value="${j}"> <span class="opttext">${ch}</span>`;
+    label.addEventListener('click', ()=> {
+      const nb = document.getElementById(`nav-${idx}`);
+      if(nb) nb.classList.add('answered');
+    });
+    opts.appendChild(label);
+  });
+
+  qDiv.appendChild(opts);
+
+  const expl = document.createElement('div'); expl.className = 'expl'; expl.id = `expl-${idx}`;
+  expl.innerHTML = `<strong>Đáp án đúng:</strong> <span id="ans-${idx}"></span><hr><div id="sol-${idx}"></div>`;
+  qDiv.appendChild(expl);
+
+  quizArea.appendChild(qDiv);
+
+  // nav button
+  const nb = document.createElement('button'); nb.id = `nav-${idx}`; nb.innerText = idx+1;
+  nb.addEventListener('click', ()=> document.getElementById(`q-${idx}`).scrollIntoView({behavior:'smooth', block:'center'}));
+  navGrid.appendChild(nb);
+
+  // store metadata
+  qDiv.dataset.correct = correctShown;
+  qDiv.dataset.answerText = shuffled[correctShown];
+  qDiv.dataset.solution = item.solution;
+});
+
+/* ---------- Submit & evaluate ---------- */
+const submitBtn = document.getElementById('submitBtn');
+const resetBtn = document.getElementById('resetBtn');
+const scoreBox = document.getElementById('scoreBox');
+const resultPanel = document.getElementById('resultPanel');
+const resultText = document.getElementById('resultText');
+const resultNote = document.getElementById('resultNote');
+
+submitBtn.addEventListener('click', ()=>{
+  if(submitBtn.disabled) return;
+  let correctCount = 0;
+  pool.forEach((it, idx) => {
+    const qDiv = document.getElementById(`q-${idx}`);
+    const radios = document.getElementsByName(`q${idx}`);
+    let selected = -1;
+    radios.forEach(r=>{ if(r.checked) selected = parseInt(r.value); });
+    const correct = parseInt(qDiv.dataset.correct);
+    const labels = qDiv.querySelectorAll('.opt');
+    labels.forEach((lab, li) => {
+      const input = lab.querySelector('input');
+      if(li === correct) lab.classList.add('correct');
+      if(input.checked && li !== correct) lab.classList.add('wrong');
+      input.disabled = true;
+    });
+    document.getElementById(`ans-${idx}`).innerText = qDiv.dataset.answerText;
+    document.getElementById(`sol-${idx}`).innerText = qDiv.dataset.solution;
+    document.getElementById(`expl-${idx}`).style.display = 'block';
+    const navBtn = document.getElementById(`nav-${idx}`);
+    if(selected === correct){ correctCount++; if(navBtn) navBtn.classList.add('correct'); }
+    else { if(navBtn) navBtn.classList.add('wrong'); }
+  });
+
+  const score10 = (correctCount / pool.length * 10).toFixed(2);
+  scoreBox.innerHTML = `✅ ${correctCount} / ${pool.length} đúng — Điểm: ${score10} / 10`;
+  resultText.innerText = `Kết quả: ${correctCount}/${pool.length} đúng`;
+  resultNote.innerText = 'Lời giải chi tiết đã hiển thị dưới từng câu.';
+  resultPanel.style.display = 'block';
+  submitBtn.disabled = true;
+  resetBtn.style.display = 'block';
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+resetBtn.addEventListener('click', ()=>{
+  if(!confirm('Bạn có chắc muốn làm lại (sinh lại bộ 50 câu)?')) return;
+  location.reload();
+});
+</script>
+</body>
+</html>
